@@ -24,4 +24,6 @@
     {% if messages %}<div class="toasts">{% for m in messages %}<div class="toast {{ m.tags }}">{{ m }}</div>{% endfor %}</div>{% endif %}
     {% block card %}{% endblock %}
   </section>
-</div></body></html>
+</div>
+<script src="{% static 'js/password-visibility.js' %}"></script>
+</body></html>
