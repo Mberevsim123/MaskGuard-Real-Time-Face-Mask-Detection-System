@@ -65,6 +65,7 @@ The API key is read from the environment and never stored in the database.
 ```bash
 python -m unittest discover -s tests/unit -t .     # framework-free: adapters, split, augmentation, metrics, architecture rules
 python tests/static_check.py                        # compile + template/URL consistency
+python manage.py collectstatic --noinput           # required by manifest storage during tests
 python manage.py test tests.integration             # Django flows: auth, live frame -> alert, failover, permissions
 ```
 See `docs/ARCHITECTURE.md` for the module rules.
@@ -84,8 +85,8 @@ Run the same CI checks locally with:
 pip install -r requirements.txt
 python -m unittest discover -s tests/unit -t .
 python tests/static_check.py
+python manage.py collectstatic --noinput
 python manage.py test tests.integration
 python manage.py check
 python manage.py makemigrations --check --dry-run
-python manage.py collectstatic --noinput
 ```
