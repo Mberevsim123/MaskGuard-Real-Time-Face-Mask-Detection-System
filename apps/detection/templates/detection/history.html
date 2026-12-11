@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% load ui %}{% block title %}History{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Detection history</h1><p>Every uploaded image and every sampled live frame. Snapshots are kept only for frames with an unmasked face.</p></div>
+  <a class="btn secondary" href="{% url 'detection:export_csv' %}?{{ querystring }}">Export CSV</a></div>
+<form method="get" class="panel filters" style="margin-bottom:1.1rem">
+  {% for f in form %}<div class="field"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}</div>{% endfor %}
+  <div class="actions"><button class="btn small" type="submit">Apply filters</button><a class="btn secondary small" href="{% url 'detection:history' %}">Reset</a></div>
+</form>
+<div class="panel">
+{% if page.object_list %}
+<div class="table-wrap"><table class="table">
+  <thead><tr><th>Snapshot</th><th>Time</th><th>Location</th><th>Engine</th><th class="num">Faces</th><th>Result</th><th></th></tr></thead>
+  <tbody>{% for r in page.object_list %}<tr>
+    <td>{% if r.image %}<img class="thumb" src="{{ r.image.url }}" alt="Snapshot of record {{ r.pk }}" loading="lazy">{% else %}<span class="thumb"></span>{% endif %}</td>
+    <td>{{ r.created_at|date:"d M Y, H:i:s" }}</td>
+    <td>{{ r.session.location }}<br><span class="muted small">{{ r.session.get_source_display }}{% if r.source_name and r.source_name != 'Live frame' %} · {{ r.source_name|truncatechars:28 }}{% endif %}</span></td>
+    <td>{% if r.engine == 'local' %}Local model{% else %}External API{% endif %}</td>
+    <td class="num">{{ r.face_count }}</td>
+    <td>{% if r.unmasked_count %}<span class="badge bad">{{ r.unmasked_count }} no mask</span>{% endif %} {% if r.masked_count %}<span class="badge ok">{{ r.masked_count }} mask</span>{% endif %}</td>
+    <td><a href="{% url 'detection:record_detail' r.pk %}">Details</a></td></tr>{% endfor %}</tbody>
+</table></div>
+{% include "partials/pagination.html" %}
+{% else %}<div class="empty"><strong>No records match</strong>Run the live monitor or analyze an image, or widen the filters.</div>{% endif %}
+</div>
+{% endblock %}

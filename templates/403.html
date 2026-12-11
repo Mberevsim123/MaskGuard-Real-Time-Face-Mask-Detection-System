@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block title %}Not allowed{% endblock %}
+{% block content %}<div class="panel empty"><strong>You do not have permission to open this page.</strong>This area is limited to administrators. <a href="{% url 'dashboard:index' %}">Return to the dashboard</a>.</div>{% endblock %}

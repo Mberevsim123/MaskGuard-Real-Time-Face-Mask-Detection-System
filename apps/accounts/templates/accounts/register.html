@@ -1,0 +1,12 @@
+{% extends "accounts/auth_base.html" %}{% block title %}Create account{% endblock %}
+{% block card %}
+<h2>Create your account</h2><p class="muted">New accounts start as Operators. An administrator can change your role later.</p>
+<form method="post" novalidate>{% csrf_token %}
+  {% for field in form %}
+  <div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+    {% if field.help_text %}<div class="help">{{ field.help_text|safe }}</div>{% endif %}{{ field.errors }}</div>
+  {% endfor %}
+  <button class="btn" type="submit" style="width:100%">Create account</button>
+</form>
+<p class="muted" style="margin-top:1.25rem">Already registered? <a href="{% url 'accounts:login' %}">Sign in</a></p>
+{% endblock %}

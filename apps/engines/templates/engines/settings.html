@@ -1,0 +1,52 @@
+{% extends "base.html" %}{% load static %}{% block title %}Engine settings{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Engine settings</h1><p>Choose which engine classifies faces. Both return the same result: every face, a mask or no-mask label, a confidence score and a box.</p></div></div>
+
+<form method="post" class="panel" style="margin-bottom:1.1rem">{% csrf_token %}<input type="hidden" name="form" value="selection">
+  <header><h2>Active engine</h2></header>
+  {{ forms.selection.non_field_errors }}
+  <div class="engine-pick">{% for radio in forms.selection.active_engine %}<label for="{{ radio.id_for_label }}">{{ radio.tag }} {{ radio.choice_label }}
+    <span class="muted small" style="display:block;font-weight:400;margin-top:.2rem">{% if radio.data.value == 'local' %}Trained on your dataset, runs on this computer's CPU.{% else %}A hosted detection API configured below.{% endif %}</span></label>{% endfor %}</div>
+  <div class="form-grid" style="margin-top:1rem">
+    <div class="field"><label>{{ forms.selection.fallback_enabled }}{{ forms.selection.fallback_enabled.label }}</label><div class="help">{{ forms.selection.fallback_enabled.help_text }}</div></div>
+    <div class="field"><label for="{{ forms.selection.confidence_threshold.id_for_label }}">Minimum confidence</label>{{ forms.selection.confidence_threshold }}<div class="help">{{ forms.selection.confidence_threshold.help_text }}</div>{{ forms.selection.confidence_threshold.errors }}</div>
+  </div>
+  <button class="btn" type="submit">Save selection</button>
+</form>
+
+<div class="grid two">
+<section class="panel">
+  <header><h2>Local MobileNetV2 (CPU)</h2>{% if status.local.ready %}<span class="badge ok"><span class="dot"></span>Ready</span>{% else %}<span class="badge warn"><span class="dot"></span>Not ready</span>{% endif %}</header>
+  {% for p in status.local.problems %}<div class="callout warn" style="margin-bottom:.5rem">{{ p }}</div>{% endfor %}
+  {% if status.local.model_size_mb %}<p class="small muted">Model file: {{ status.local.model_size_mb }} MB · face detector in use: {{ status.local.detector|default:"none" }}</p>{% endif %}
+  <form method="post" novalidate>{% csrf_token %}<input type="hidden" name="form" value="local">
+    {% with form=forms.local %}{% include "partials/form_fields.html" %}{% endwith %}
+    <div class="actions"><button class="btn" type="submit">Save local settings</button><button class="btn secondary" type="button" data-test="{% url 'engines:test' 'local' %}">Test local engine</button></div>
+    <p class="small" data-result="local" role="status" style="margin:.75rem 0 0"></p>
+  </form>
+</section>
+
+<section class="panel">
+  <header><h2>External API</h2>{% if status.external.ready %}<span class="badge ok"><span class="dot"></span>Configured</span>{% else %}<span class="badge warn"><span class="dot"></span>Not configured</span>{% endif %}</header>
+  {% for p in status.external.problems %}<div class="callout warn" style="margin-bottom:.5rem">{{ p }}</div>{% endfor %}
+  <p class="small muted">The defaults match a Roboflow-style object-detection API. Any provider that returns boxes, class names and confidences can be mapped with the fields below.</p>
+  <form method="post" novalidate>{% csrf_token %}<input type="hidden" name="form" value="external">
+    {% with form=forms.external %}<div class="form-grid">{% include "partials/form_fields.html" with wide_fields="endpoint_url,label_map,extra_params,predictions_path" %}</div>{% endwith %}
+    <div class="actions"><button class="btn" type="submit">Save external settings</button><button class="btn secondary" type="button" data-test="{% url 'engines:test' 'external' %}">Test connection</button></div>
+    <p class="small" data-result="external" role="status" style="margin:.75rem 0 0"></p>
+  </form>
+</section>
+</div>
+
+<section class="panel" style="margin-top:1.1rem">
+  <header><h2>How the external API mirrors the project requirements</h2></header>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Requirement (section 3.4.3)</th><th>Local engine</th><th>External engine</th></tr></thead><tbody>
+    <tr><td>Detect faces in a frame or image, several at once</td><td>MTCNN</td><td>Every prediction in the response becomes one face</td></tr>
+    <tr><td>Label each face with mask or without mask</td><td>MobileNetV2, two outputs</td><td>The label map turns the provider's class names into these two labels; other classes are ignored</td></tr>
+    <tr><td>Confidence score on each box</td><td>Output neuron value</td><td>Provider confidence (percentages are converted to 0–1)</td></tr>
+    <tr><td>Green box for masked, red for unmasked; alert on unmasked</td><td colspan="2">Applied identically downstream, so switching engines changes nothing else</td></tr>
+  </tbody></table></div>
+  <p class="small muted" style="margin:.75rem 0 0">The API key is read from the environment variable named above, currently <strong>{% if status.external.key_present %}set{% else %}empty{% endif %}</strong>. It is never stored in the database.</p>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'engines/settings.js' %}"></script>{% endblock %}

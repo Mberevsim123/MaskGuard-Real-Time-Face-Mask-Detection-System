@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Your profile</h1><p>Role: {{ request.user.get_role_display }}. Alert emails are sent only to administrators who turn them on.</p></div>
+  <a class="btn secondary" href="{% url 'accounts:password_change' %}">Change password</a></div>
+<form method="post" class="panel" style="max-width:720px" novalidate>{% csrf_token %}
+  <div class="form-grid">{% include "partials/form_fields.html" with wide_fields="email" %}</div>
+  <button class="btn" type="submit">Save profile</button>
+</form>
+{% endblock %}

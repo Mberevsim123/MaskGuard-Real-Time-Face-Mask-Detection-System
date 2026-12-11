@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% load ui %}{% block title %}Analyze images{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Analyze images</h1><p>Upload up to {{ max_files }} photos (JPG, PNG, BMP or WebP, {{ max_mb|floatformat:"-1" }} MB each). Every face is boxed and labelled with a confidence score.</p></div></div>
+<form method="post" enctype="multipart/form-data" class="panel" id="upload-form">{% csrf_token %}
+  <div class="dropzone" id="drop"><p><strong>Drop images here</strong> or choose files</p>
+    <input id="images" type="file" name="images" accept="image/jpeg,image/png,image/bmp,image/webp" multiple required class="input" style="max-width:420px;margin:0 auto">
+    <p class="help" id="picked" style="margin-top:.6rem">No files selected.</p></div>
+  <div class="form-grid" style="margin-top:1rem"><div class="field"><label for="loc">Location or source</label><input id="loc" class="input" name="location" value="Image upload" maxlength="120"></div></div>
+  <button class="btn" type="submit">Analyze with {{ status.active_label }}</button>
+</form>
+{% for e in errors %}<div class="toast error" style="margin-top:1rem">{{ e }}</div>{% endfor %}
+{% if results %}
+<h2 style="margin:1.5rem 0 .75rem">Results</h2>
+<div class="result-grid">{% for r in results %}
+  <article class="panel result-card">
+    <a href="{% url 'detection:record_detail' r.pk %}"><img src="{{ r.image.url }}" alt="{{ r.source_name }} with detected faces outlined"></a>
+    <strong>{{ r.source_name }}</strong>
+    <p class="small muted" style="margin:.2rem 0 .5rem">{{ r.face_count }} face{{ r.face_count|pluralize }} · {{ r.latency_ms|floatformat:0 }} ms</p>
+    {% if r.face_count == 0 %}<span class="badge">No faces found</span>
+    {% else %}<span class="badge ok">{{ r.masked_count }} mask</span> {% if r.unmasked_count %}<span class="badge bad">{{ r.unmasked_count }} no mask</span>{% endif %}{% endif %}
+  </article>{% endfor %}</div>
+{% endif %}
+<script>
+(function(){var i=document.getElementById("images"),p=document.getElementById("picked"),d=document.getElementById("drop");
+i.addEventListener("change",function(){p.textContent=i.files.length?i.files.length+" file(s) selected.":"No files selected.";});
+["dragenter","dragover"].forEach(function(e){d.addEventListener(e,function(ev){ev.preventDefault();d.classList.add("drag");});});
+["dragleave","drop"].forEach(function(e){d.addEventListener(e,function(ev){ev.preventDefault();d.classList.remove("drag");});});
+d.addEventListener("drop",function(ev){if(ev.dataTransfer.files.length){i.files=ev.dataTransfer.files;i.dispatchEvent(new Event("change"));}});})();
+</script>
+{% endblock %}

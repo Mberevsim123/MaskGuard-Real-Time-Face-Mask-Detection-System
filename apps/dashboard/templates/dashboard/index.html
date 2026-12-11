@@ -1,0 +1,82 @@
+{% extends "base.html" %}{% load static ui %}{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Compliance overview</h1><p>What the cameras and uploads have seen over the last {{ days }} days.</p></div>
+  <div class="actions">
+    <div class="segmented" role="group" aria-label="Period">{% for d in day_options %}<a href="?days={{ d }}" {% if d == days %}aria-current="true"{% endif %}>{{ d }} days</a>{% endfor %}</div>
+    <a class="btn" href="{% url 'detection:live' %}"><svg class="i"><use href="#i-camera"/></svg>Start live monitor</a>
+  </div>
+</div>
+
+<div class="grid hero">
+  <section class="panel" aria-labelledby="hero-h">
+    <div class="ring-wrap">
+      <canvas id="ring" role="img" aria-label="Share of detected faces wearing a mask"></canvas>
+      <div class="ring-copy">
+        {% if comp.total_faces %}
+          <h2 id="hero-h">{{ comp.masked }} of {{ comp.total_faces }} faces wore a mask</h2>
+          <p>{{ comp.unmasked }} face{{ comp.unmasked|pluralize }} without a mask {{ comp.unmasked|pluralize:"was,were" }} recorded across {{ comp.records }} analyses.</p>
+        {% else %}
+          <h2 id="hero-h">No detections yet</h2>
+          <p>Start the live monitor or analyze a few images. Results appear here as soon as the first face is classified.</p>
+        {% endif %}
+        <div class="actions"><a class="btn secondary small" href="{% url 'detection:analyze' %}">Analyze images</a><a class="btn secondary small" href="{% url 'detection:history' %}">Open history</a></div>
+      </div>
+    </div>
+  </section>
+  <section class="panel" aria-labelledby="eng-h">
+    <header><h2 id="eng-h">Detection engine</h2>{% if status.active == 'local' and status.local.ready or status.active == 'external' and status.external.ready %}<span class="badge ok"><span class="dot"></span>Ready</span>{% else %}<span class="badge warn"><span class="dot"></span>Needs setup</span>{% endif %}</header>
+    <p><strong>{{ status.active_label }}</strong> is handling every frame.{% if status.fallback_enabled %} If it fails, the {% if status.active == 'local' %}external API{% else %}local model{% endif %} takes over automatically.{% endif %}</p>
+    {% if status.active == 'local' %}{% for p in status.local.problems %}<div class="callout warn" style="margin-bottom:.5rem">{{ p }}</div>{% endfor %}{% else %}{% for p in status.external.problems %}<div class="callout warn" style="margin-bottom:.5rem">{{ p }}</div>{% endfor %}{% endif %}
+    {% if request.user.is_admin_role %}<a class="btn secondary small" href="{% url 'engines:settings' %}">Engine settings</a>{% endif %}
+  </section>
+</div>
+
+<div class="strip" style="margin:1.1rem 0">
+  <div><span class="v">{{ comp.total_faces }}</span><span class="l">Faces classified</span></div>
+  <div><span class="v" style="color:var(--bad)">{{ comp.unmasked }}</span><span class="l">Without a mask</span></div>
+  <div><span class="v">{{ alert_summary.open }}</span><span class="l">Open alerts</span></div>
+  <div><span class="v">{{ perf.sessions }}</span><span class="l">Sessions</span></div>
+  <div><span class="v">{% if perf.avg_fps %}{{ perf.avg_fps|floatformat:1 }}{% else %}–{% endif %}</span><span class="l">Average frames/s</span></div>
+  <div><span class="v">{% if perf.avg_latency_ms %}{{ perf.avg_latency_ms|floatformat:0 }} ms{% else %}–{% endif %}</span><span class="l">Average latency</span></div>
+</div>
+
+<div class="grid wide-left">
+  <section class="panel">
+    <header><h2>Faces per day</h2><div class="legend"><span><i style="background:var(--ok)"></i>Mask</span><span><i style="background:var(--bad)"></i>No mask</span></div></header>
+    <div class="chart-box"><canvas id="trend" role="img" aria-label="Daily masked and unmasked face counts"></canvas></div>
+  </section>
+  <section class="panel">
+    <header><h2>Unmasked faces by hour</h2><p>Local time</p></header>
+    <div class="chart-box"><canvas id="hourly" role="img" aria-label="Unmasked faces by hour of day"></canvas></div>
+  </section>
+</div>
+
+<div class="grid wide-left" style="margin-top:1.1rem">
+  <section class="panel">
+    <header><h2>Latest alerts</h2><a class="small" href="{% url 'alerts:list' %}">View all</a></header>
+    {% if latest_alerts %}
+    <div class="table-wrap"><table class="table"><tbody>{% for a in latest_alerts %}
+      <tr><td style="width:72px">{% if a.snapshot %}<img class="thumb" src="{{ a.snapshot.url }}" alt="Snapshot for alert {{ a.pk }}">{% else %}<span class="thumb"></span>{% endif %}</td>
+        <td><a href="{% url 'alerts:detail' a.pk %}"><strong>{{ a.location }}</strong></a><br><span class="muted small">{{ a.created_at|timesince }} ago · {{ a.unmasked_count }} without mask</span></td>
+        <td class="num"><span class="badge {% if a.status == 'open' %}bad{% elif a.status == 'acknowledged' %}warn{% else %}ok{% endif %}">{{ a.get_status_display }}</span></td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<div class="empty"><strong>No alerts</strong>An alert appears here the moment someone is detected without a mask.</div>{% endif %}
+  </section>
+  <section class="panel">
+    <header><h2>Project requirements</h2><p>Section 3.4.3</p></header>
+    {% for r in requirements %}
+    <div class="check-row">
+      <span class="mark {{ r.status }}" aria-hidden="true">{% if r.status == 'met' %}✓{% elif r.status == 'not_met' %}✕{% else %}?{% endif %}</span>
+      <div><strong>{{ r.name }}</strong><br><span class="muted small">Target: {{ r.target }}. {{ r.detail }}</span></div>
+      <div class="v">{{ r.value }}<br><span class="sr-only">{{ r.status }}</span></div>
+    </div>{% endfor %}
+    <p class="small muted" style="margin:.75rem 0 0"><a href="{% url 'modelops:overview' %}">See full model evaluation</a></p>
+  </section>
+</div>
+{{ comp|json_script:"comp-data" }}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/charts.js' %}"></script>
+<script src="{% static 'dashboard/dashboard.js' %}"></script>
+<script>MGDashboard.init("{% url 'dashboard:api_summary' %}", {{ days }});</script>
+{% endblock %}

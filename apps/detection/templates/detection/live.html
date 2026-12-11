@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% load static %}{% block title %}Live monitor{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Live monitor</h1><p>Your browser camera streams frames to the {{ status.active_label }} engine. Green boxes are masked faces, red boxes are not.</p></div></div>
+{% if status.active == 'local' and not status.local.ready or status.active == 'external' and not status.external.ready %}
+<div class="callout warn" style="margin-bottom:1rem"><strong>The active engine is not ready.</strong>
+  {% if status.fallback_enabled %}Detection will use the {% if status.active == 'local' %}external API{% else %}local model{% endif %} if it is configured.{% endif %}
+  {% if status.active == 'local' %}{{ status.local.problems|join:" " }}{% else %}{{ status.external.problems|join:" " }}{% endif %}</div>
+{% endif %}
+<div class="grid wide-left">
+  <section>
+    <div class="stage" id="stage">
+      <canvas id="view" width="640" height="480" aria-label="Camera view with detected faces"></canvas>
+      <div class="stage-idle" id="idle"><div><svg class="i"><use href="#i-camera"/></svg><strong>Camera is off</strong><br>Press Start monitoring and allow camera access.</div></div>
+      <div class="status-bar" id="statusbar" data-state="idle"><span id="status-text">Waiting to start</span><span id="status-engine"></span></div>
+    </div>
+    <video id="cam" playsinline muted hidden></video>
+  </section>
+  <aside class="stack">
+    <section class="panel">
+      <div class="field"><label for="location">Location or camera name</label><input id="location" class="input" value="Main entrance" maxlength="120"></div>
+      <div class="field"><label for="camera-select">Camera</label><select id="camera-select" class="input"><option value="">Default camera</option></select></div>
+      <div class="actions"><button id="start" class="btn" type="button">Start monitoring</button><button id="stop" class="btn secondary" type="button" disabled>Stop</button>
+        <label class="small" style="margin-left:auto"><input id="sound" class="check" type="checkbox" checked>Alert sound</label></div>
+      <p id="error" class="small" style="color:var(--bad);margin:.75rem 0 0" role="alert"></p>
+    </section>
+    <section class="live-stats" aria-live="off">
+      <div><span class="v" id="s-fps">–</span><span class="l">Frames per second (target {{ target_fps }})</span></div>
+      <div><span class="v" id="s-lat">–</span><span class="l">Engine latency</span></div>
+      <div><span class="v" id="s-mask" style="color:var(--ok)">0</span><span class="l">Masked now</span></div>
+      <div><span class="v" id="s-nomask" style="color:var(--bad)">0</span><span class="l">Unmasked now</span></div>
+    </section>
+    <section class="panel"><header><h2>Events</h2></header><ul class="event-log" id="log"><li class="muted">Nothing yet.</li></ul></section>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.MG_LIVE = { startUrl: "{% url 'detection:api_session_start' %}", frameUrl: "{% url 'detection:api_frame' %}", endUrl: "{% url 'detection:api_session_end' 0 %}", targetFps: {{ target_fps }}, maxWidth: {{ frame_max_width }} };</script>
+<script src="{% static 'detection/live.js' %}"></script>
+{% endblock %}

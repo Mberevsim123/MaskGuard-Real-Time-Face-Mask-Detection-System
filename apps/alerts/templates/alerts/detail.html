@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block title %}Alert {{ alert.pk }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Alert #{{ alert.pk }}</h1><p>{{ alert.created_at|date:"d M Y, H:i:s" }} · {{ alert.location }}</p></div>
+  <div class="actions"><span class="badge {% if alert.status == 'open' %}bad{% elif alert.status == 'acknowledged' %}warn{% else %}ok{% endif %}">{{ alert.get_status_display }}</span><a class="btn secondary" href="{% url 'alerts:list' %}">All alerts</a></div></div>
+<div class="grid wide-left">
+  <section class="panel">{% if alert.snapshot %}<img src="{{ alert.snapshot.url }}" alt="Snapshot of the person without a mask" style="width:100%;border-radius:6px">{% else %}<div class="empty"><strong>No snapshot</strong>The snapshot may have been removed by the retention policy.</div>{% endif %}</section>
+  <section class="stack">
+    <div class="panel"><header><h2>Details</h2></header>
+      <p style="margin:0">{{ alert.unmasked_count }} of {{ alert.face_count }} detected face{{ alert.face_count|pluralize }} had no mask (highest confidence {{ alert.max_confidence|floatformat:2 }}).</p>
+      <p class="small muted" style="margin:.5rem 0 0">Engine: {% if alert.engine == 'local' %}Local MobileNetV2{% else %}External API{% endif %}{% if alert.handled_by %} · {{ alert.get_status_display }} by {{ alert.handled_by.display_name }} on {{ alert.handled_at|date:"d M, H:i" }}{% endif %}</p>
+      {% if alert.note %}<div class="callout" style="margin-top:.75rem">{{ alert.note }}</div>{% endif %}</div>
+    <form method="post" action="{% url 'alerts:transition' alert.pk %}" class="panel">{% csrf_token %}
+      <div class="field"><label for="note">Note (optional)</label><textarea id="note" name="note" class="input" rows="3" maxlength="1000" style="font-family:inherit"></textarea></div>
+      <div class="actions">
+        {% if alert.status == 'open' %}<button class="btn" name="action" value="acknowledge">Acknowledge</button>{% endif %}
+        {% if alert.status != 'resolved' %}<button class="btn secondary" name="action" value="resolve">Mark resolved</button>{% endif %}
+        {% if alert.status != 'open' %}<button class="btn secondary" name="action" value="reopen">Reopen</button>{% endif %}
+      </div></form>
+  </section>
+</div>
+{% endblock %}

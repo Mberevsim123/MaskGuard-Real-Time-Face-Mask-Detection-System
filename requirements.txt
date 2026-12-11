@@ -1,0 +1,7 @@
+# Web application (required)
+Django>=4.2,<5.3
+numpy>=1.24
+opencv-python-headless>=4.8,<5   # 5.x removed CascadeClassifier
+Pillow>=10.0
+requests>=2.31
+scikit-learn>=1.3

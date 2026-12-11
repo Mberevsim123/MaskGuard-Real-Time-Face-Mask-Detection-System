@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% load static ui %}{% block title %}Model performance{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Model performance</h1><p>Training results, test-set accuracy and how each engine measures up to the project requirements.</p></div></div>
+
+<div class="grid two">
+  <section class="panel"><header><h2>Requirements</h2><p>Section 3.4.3</p></header>
+    {% for r in requirements %}<div class="check-row"><span class="mark {{ r.status }}" aria-hidden="true">{% if r.status == 'met' %}✓{% elif r.status == 'not_met' %}✕{% else %}?{% endif %}</span>
+      <div><strong>{{ r.name }}</strong><br><span class="muted small">Target: {{ r.target }}. {{ r.detail }}</span></div><div class="v">{{ r.value }}<span class="sr-only"> ({{ r.status }})</span></div></div>{% endfor %}</section>
+  <section class="panel"><header><h2>Latest evaluation per engine</h2></header>
+    {% for kind, ev in latest.items %}
+      <h3 style="margin:.4rem 0">{% if kind == 'local' %}Local MobileNetV2{% else %}External API{% endif %}</h3>
+      {% if ev %}<div class="strip" style="margin-bottom:.9rem"><div><span class="v">{{ ev.accuracy|percent }}</span><span class="l">Accuracy</span></div><div><span class="v">{{ ev.precision|percent }}</span><span class="l">Precision</span></div><div><span class="v">{{ ev.recall|percent }}</span><span class="l">Recall</span></div><div><span class="v">{{ ev.f1|percent }}</span><span class="l">F1-score</span></div></div>
+        <p class="small muted">{{ ev.samples }} images scored{% if ev.unprocessed %}, {{ ev.unprocessed }} without a detectable face{% endif %} · {{ ev.get_mode_display }} · {{ ev.evaluated_at|date:"d M Y" }}</p>
+        {% if ev.confusion %}<div class="matrix" role="table" aria-label="Confusion matrix for {{ kind }} engine"><div class="h"></div><div class="h">Predicted mask</div><div class="h">Predicted no mask</div>
+          <div class="h">Actual mask</div><div class="good">{{ ev.confusion.0.0 }}</div><div class="miss">{{ ev.confusion.0.1 }}</div>
+          <div class="h">Actual no mask</div><div class="miss">{{ ev.confusion.1.0 }}</div><div class="good">{{ ev.confusion.1.1 }}</div></div>{% endif %}
+      {% else %}<p class="muted small">Not evaluated yet. Run <code>python manage.py evaluate_engine --engine {{ kind }} --dataset &lt;folder&gt;</code>.</p>{% endif %}
+    {% endfor %}</section>
+</div>
+
+<div class="grid wide-left" style="margin-top:1.1rem">
+  <section class="panel"><header><h2>Training history</h2><div class="legend"><span><i style="background:var(--brand)"></i>Validation accuracy</span><span><i style="background:var(--bad)"></i>Validation loss</span></div></header>
+    {% if latest_run %}<div class="chart-box"><canvas id="history" role="img" aria-label="Validation accuracy and loss per epoch"></canvas></div>
+    <p class="small muted" style="margin:.75rem 0 0">{{ latest_run.epochs_completed }} of {{ latest_run.epochs_requested }} epochs · learning rate {{ latest_run.learning_rate }} · batch size {{ latest_run.batch_size }} · last {{ latest_run.unfrozen_layers }} base layers unfrozen</p>
+    {% else %}<div class="empty"><strong>No training run yet</strong>Fine-tune the model from the command line, then its history appears here.</div>{% endif %}</section>
+  <section class="panel"><header><h2>Dataset split</h2><p>Table 3.1</p></header>
+    {% if latest_run %}<table class="table"><thead><tr><th>Class</th><th class="num">Train</th><th class="num">Validation</th><th class="num">Test</th></tr></thead><tbody>
+      <tr><td>With mask</td><td class="num">{{ latest_run.class_counts.train.with_mask }}</td><td class="num">{{ latest_run.class_counts.val.with_mask }}</td><td class="num">{{ latest_run.class_counts.test.with_mask }}</td></tr>
+      <tr><td>Without mask</td><td class="num">{{ latest_run.class_counts.train.without_mask }}</td><td class="num">{{ latest_run.class_counts.val.without_mask }}</td><td class="num">{{ latest_run.class_counts.test.without_mask }}</td></tr>
+      <tr><td><strong>Total</strong></td><td class="num"><strong>{{ latest_run.train_samples }}</strong></td><td class="num"><strong>{{ latest_run.val_samples }}</strong></td><td class="num"><strong>{{ latest_run.test_samples }}</strong></td></tr></tbody></table>
+    {% else %}<p class="muted">Appears after the first training run (65% train, 15% validation, 20% test).</p>{% endif %}</section>
+</div>
+
+<section class="panel" style="margin-top:1.1rem"><header><h2>Train or evaluate</h2></header>
+<pre class="code">python manage.py train_model --dataset ./dataset --epochs 20 --batch-size 32 --learning-rate 0.0001 --activate
+python manage.py evaluate_engine --engine local --dataset ./dataset
+python manage.py evaluate_engine --engine external --dataset ./dataset --limit 100</pre>
+{% if evaluations %}<h3 style="margin:1rem 0 .5rem">Evaluation log</h3><div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Engine</th><th>Mode</th><th class="num">Images</th><th class="num">Accuracy</th><th class="num">F1</th><th class="num">Images/s</th></tr></thead><tbody>
+{% for e in evaluations %}<tr><td>{{ e.evaluated_at|date:"d M Y H:i" }}</td><td>{{ e.engine|capfirst }}</td><td>{{ e.get_mode_display }}</td><td class="num">{{ e.samples }}</td><td class="num">{{ e.accuracy|percent }}</td><td class="num">{{ e.f1|percent }}</td><td class="num">{{ e.fps|floatformat:1 }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+</section>
+{{ history|json_script:"history-data" }}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/charts.js' %}"></script><script src="{% static 'modelops/overview.js' %}"></script>{% endblock %}

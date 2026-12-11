@@ -1,0 +1,4 @@
+# Local MobileNetV2 engine: training + CPU inference (see docs in README.md)
+-r requirements.txt
+tensorflow>=2.12        # CPU build is sufficient; no GPU needed
+mtcnn>=0.1.1            # face detector named in the project document

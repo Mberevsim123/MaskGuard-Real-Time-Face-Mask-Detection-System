@@ -1,0 +1,27 @@
+{% load static %}<!doctype html>
+<html lang="en"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Sign in{% endblock %} · MaskGuard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;650;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head><body>
+<div class="auth">
+  <section class="auth-aside">
+    <div>
+      <div class="brand" style="padding:0"><svg class="i"><use href="#i-shield"/></svg>MaskGuard</div>
+      <h1>Know who is masked at the door, as it happens.</h1>
+      <ul>
+        <li><svg class="i"><use href="#i-check"/></svg><span>Live camera detection with green and red boxes and a confidence score on every face.</span></li>
+        <li><svg class="i"><use href="#i-check"/></svg><span>Instant alerts to authorized staff when someone enters without a mask.</span></li>
+        <li><svg class="i"><use href="#i-check"/></svg><span>Runs on a standard laptop, with an external API as a backup engine.</span></li>
+      </ul>
+    </div>
+    <small>Real-Time Face Mask Detection System · MobileNetV2</small>
+  </section>
+  <section class="auth-card">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2.2 2.2L15.5 10"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol></svg>
+    {% if messages %}<div class="toasts">{% for m in messages %}<div class="toast {{ m.tags }}">{{ m }}</div>{% endfor %}</div>{% endif %}
+    {% block card %}{% endblock %}
+  </section>
+</div></body></html>

@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}Alerts{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Alerts</h1><p>Raised when a person without a mask is detected. Repeat alerts from the same session are grouped within a short cooldown.</p></div>
+  <div class="segmented" role="group" aria-label="Status filter"><a href="?" {% if not status %}aria-current="true"{% endif %}>All</a>{% for v, l in statuses %}<a href="?status={{ v }}" {% if status == v %}aria-current="true"{% endif %}>{{ l }}{% if v == 'open' %} ({{ counts.open }}){% endif %}</a>{% endfor %}</div></div>
+<div class="panel">
+{% if page.object_list %}
+<div class="table-wrap"><table class="table"><thead><tr><th>Snapshot</th><th>When</th><th>Location</th><th class="num">Unmasked</th><th>Status</th><th></th></tr></thead><tbody>
+{% for a in page.object_list %}<tr>
+  <td>{% if a.snapshot %}<img class="thumb" src="{{ a.snapshot.url }}" alt="Snapshot for alert {{ a.pk }}" loading="lazy">{% else %}<span class="thumb"></span>{% endif %}</td>
+  <td>{{ a.created_at|date:"d M Y, H:i:s" }}<br><span class="muted small">{{ a.created_at|timesince }} ago</span></td>
+  <td>{{ a.location }}</td><td class="num">{{ a.unmasked_count }} of {{ a.face_count }}</td>
+  <td><span class="badge {% if a.status == 'open' %}bad{% elif a.status == 'acknowledged' %}warn{% else %}ok{% endif %}">{{ a.get_status_display }}</span>{% if a.handled_by %}<br><span class="muted small">{{ a.handled_by.display_name }}</span>{% endif %}</td>
+  <td><a href="{% url 'alerts:detail' a.pk %}">Review</a></td></tr>{% endfor %}
+</tbody></table></div>
+{% include "partials/pagination.html" with querystring=qs %}
+{% else %}<div class="empty"><strong>No alerts{% if status %} with this status{% endif %}</strong>Alerts appear here when the live monitor or an upload finds an unmasked face.</div>{% endif %}
+</div>
+{% endblock %}

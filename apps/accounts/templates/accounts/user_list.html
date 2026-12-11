@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block title %}Users{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Users</h1><p>Administrators manage engines and users. Operators run detection and handle alerts.</p></div></div>
+<div class="panel table-wrap">
+<table class="table">
+  <thead><tr><th>User</th><th>Email</th><th>Organization</th><th>Role</th><th>Active</th><th></th></tr></thead>
+  <tbody>{% for u in users %}
+  <tr>
+    <td><strong>{{ u.username }}</strong><br><span class="muted small">{{ u.display_name }}</span></td>
+    <td>{{ u.email }}</td><td>{{ u.organization|default:"–" }}</td>
+    {% if u.pk == request.user.pk %}
+    <td>{{ u.get_role_display }}</td><td>Yes</td><td></td>
+    {% else %}
+    <td><select name="role" form="uf-{{ u.pk }}" class="input" aria-label="Role for {{ u.username }}">{% for value, label in roles %}<option value="{{ value }}" {% if u.role == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></td>
+    <td><input class="check" type="checkbox" name="is_active" form="uf-{{ u.pk }}" {% if u.is_active %}checked{% endif %} aria-label="{{ u.username }} is active"></td>
+    <td><button class="btn secondary small" type="submit" form="uf-{{ u.pk }}">Save</button></td>
+    {% endif %}
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% for u in users %}{% if u.pk != request.user.pk %}<form id="uf-{{ u.pk }}" method="post" action="{% url 'accounts:user_update' u.pk %}">{% csrf_token %}</form>{% endif %}{% endfor %}
+{% endblock %}

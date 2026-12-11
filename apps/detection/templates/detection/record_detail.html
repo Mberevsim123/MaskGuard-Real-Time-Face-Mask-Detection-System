@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load ui %}{% block title %}Record {{ record.pk }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Record #{{ record.pk }}</h1><p>{{ record.created_at|date:"d M Y, H:i:s" }} · {{ record.session.location }} · {{ record.session.get_source_display }}</p></div>
+  <div class="actions"><a class="btn secondary" href="{% url 'detection:history' %}">Back to history</a>
+  {% if request.user.is_admin_role %}<form method="post" action="{% url 'detection:record_delete' record.pk %}" onsubmit="return confirm('Delete this record and its snapshot?')">{% csrf_token %}<button class="btn danger" type="submit">Delete</button></form>{% endif %}</div></div>
+<div class="grid wide-left">
+  <section class="panel">{% if record.image %}<img src="{{ record.image.url }}" alt="Snapshot with detected faces outlined" style="width:100%;border-radius:6px">{% else %}<div class="empty"><strong>No snapshot stored</strong>Snapshots are saved only for uploads and for live frames with an unmasked face.</div>{% endif %}</section>
+  <section class="panel"><header><h2>Faces</h2></header>
+    {% if faces %}<table class="table"><thead><tr><th>#</th><th>Result</th><th class="num">Confidence</th></tr></thead><tbody>{% for f in faces %}
+      <tr><td>{{ forloop.counter }}</td><td><span class="badge {% if f.label == 'with_mask' %}ok{% else %}bad{% endif %}">{{ f.label|label_name }}</span></td><td class="num">{{ f.confidence|percent:1 }}</td></tr>{% endfor %}</tbody></table>
+    {% else %}<div class="empty">No faces were found.</div>{% endif %}
+    <p class="small muted" style="margin:1rem 0 0">Engine: {% if record.engine == 'local' %}Local MobileNetV2{% else %}External API{% endif %} · {{ record.latency_ms|floatformat:0 }} ms</p>
+  </section>
+</div>
+{% endblock %}

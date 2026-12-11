@@ -1,0 +1,21 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+db/*.sqlite3*
+media/*
+!media/.gitkeep
+ml_models/*
+!ml_models/.gitkeep
+staticfiles/
+
+# Local editor and operating system files
+.idea/
+.vscode/
+.DS_Store
+
+# Python tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.pyo
