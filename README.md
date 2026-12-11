@@ -90,3 +90,13 @@ python manage.py test tests.integration
 python manage.py check
 python manage.py makemigrations --check --dry-run
 ```
+
+### Set Railway variables with the CLI
+
+Install the [Railway CLI](https://docs.railway.com/cli), log in with `railway login`, and link the project with `railway link`. Then run:
+
+```sh
+python scripts/setup_railway.py --service YOUR_SERVICE --environment production --domain YOUR_APP.up.railway.app
+```
+
+The script sets missing production variables, generates a secret key when needed, and preserves existing values. It stages changes without triggering a deployment for each variable. Attach a volume at `/data` separately, enable **Wait for CI**, and apply the staged changes or redeploy. Add custom domains to the host and CSRF origin variables and set external API credentials as needed. The script does not configure the volume or Railway's CI gate.
