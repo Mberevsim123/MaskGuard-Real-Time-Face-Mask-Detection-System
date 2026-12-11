@@ -4,7 +4,12 @@ import pathlib, re, py_compile, sys
 root = pathlib.Path(__file__).resolve().parents[1]
 errors = []
 
-for py in root.rglob("*.py"):
+def project_files(pattern):
+    ignored = {".venv", "venv", ".git", "staticfiles", "node_modules"}
+    return (p for p in root.rglob(pattern) if not ignored.intersection(p.relative_to(root).parts))
+
+
+for py in project_files("*.py"):
     try:
         py_compile.compile(str(py), doraise=True)
     except py_compile.PyCompileError as exc:
@@ -18,7 +23,8 @@ for urls in list((root / "apps").glob("*/urls.py")):
 url_names |= {"media"}
 
 openers = {"if": "endif", "for": "endfor", "block": "endblock", "with": "endwith"}
-for tpl in root.rglob("*.html"):
+templates = list(project_files("*.html"))
+for tpl in templates:
     text = tpl.read_text()
     stack = []
     for m in re.finditer(r"{%\s*(\w+)([^%]*)%}", text):
@@ -40,7 +46,7 @@ for tpl in root.rglob("*.html"):
         errors.append(f"{tpl.relative_to(root)}: unclosed {stack}")
     # {% extends %} targets and includes exist
     for t in re.findall(r"{%\s*(?:extends|include)\s+['\"]([^'\"]+)['\"]", text):
-        if not any(p.as_posix().endswith(t) for p in root.rglob("*.html")):
+        if not any(p.as_posix().endswith(t) for p in templates):
             errors.append(f"{tpl.relative_to(root)}: missing template {t}")
 
 print("\n".join(errors) if errors else "static checks OK")

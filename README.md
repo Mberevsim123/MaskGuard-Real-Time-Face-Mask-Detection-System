@@ -68,3 +68,24 @@ python tests/static_check.py                        # compile + template/URL con
 python manage.py test tests.integration             # Django flows: auth, live frame -> alert, failover, permissions
 ```
 See `docs/ARCHITECTURE.md` for the module rules.
+
+## Railway production deployment
+
+The repository includes a Dockerfile and a GitHub Actions CI workflow. The default local engine requires TensorFlow and a trained model, neither of which is included in the production image. Configure and select the external engine after deployment, or supply a custom image and model for local inference.
+
+1. Push this repository to GitHub. In Railway, create a service from the repository and select `main`. Attach a persistent volume mounted at `/data` before the first production deployment. Set `MASKGUARD_DATA_DIR=/data`; SQLite and uploaded media will live there. Use one replica and one Gunicorn worker, and arrange regular volume backups. Deployments with a volume can have brief downtime. A volume is required: container files are otherwise ephemeral.
+2. Set Railway variables: `DJANGO_DEBUG=false`, a long random `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` as a comma-separated list of your Railway and custom hostnames, and `DJANGO_CSRF_TRUSTED_ORIGINS` as their comma-separated HTTPS origins. Set `ALLOW_REGISTRATION=false` if public registration is not intended. Configure `EXTERNAL_API_KEY`, `ROBOFLOW_API_URL`, and `ROBOFLOW_MODEL_ID` if using Roboflow. Create the public Railway domain in Networking and add it to both host/origin variables. Do not commit credentials.
+3. Set the service healthcheck path to `/health/` and the timeout to 300 seconds. In the service's GitHub settings, enable **Wait for CI** and verify GitHub permissions. Railway then waits for every GitHub Actions check suite for a push to pass before deploying it. This setting cannot be enabled by the repository files. Confirm CI has passed for the first commit before manually deploying. Subsequent pushes to `main` deploy automatically after CI passes. See [Railway's GitHub autodeploy documentation](https://docs.railway.com/deployments/github-autodeploys).
+4. After the first deployment, use the Railway service shell to run `python manage.py createsuperuser`, sign in, and configure and test the external engine in Engine settings. Migrations run at startup; static assets are collected during the image build. The `/health/` endpoint is used by Railway during deployment.
+
+Run the same CI checks locally with:
+
+```sh
+pip install -r requirements.txt
+python -m unittest discover -s tests/unit -t .
+python tests/static_check.py
+python manage.py test tests.integration
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py collectstatic --noinput
+```

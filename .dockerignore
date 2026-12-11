@@ -1,0 +1,13 @@
+.git
+.venv
+.env
+.idea
+.vscode
+__pycache__
+*.pyc
+.pytest_cache
+db/*.sqlite3*
+media/*
+ml_models/*
+artifacts
+staticfiles
